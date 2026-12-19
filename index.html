@@ -2,13 +2,13 @@
 <style>
 *{box-sizing:border-box}body{--paper:#fcf9f1;--ink:#203932;--green:#166250;--wash:#e6eee6;--gold:#975923;margin:auto;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui;max-width:740px;padding:0 18px 80px}body.dark{--paper:#152421;--ink:#f6f0de;--wash:#263e37;--green:#99dbbd;--gold:#ffbf83}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{padding:14px 0}strong{font: bold 26px Georgia;letter-spacing:-1px}button,select,input,textarea,a{color:var(--green);background:var(--wash);border:0;border-radius:12px;font:600 14px system-ui;padding:11px;min-height:44px;text-decoration:none}button:active,.active{background:#17634e;color:white}select:first-child,input{flex:1;min-width:0}textarea{width:100%;font:17px system-ui}small,sup{color:var(--gold);font:600 12px system-ui;letter-spacing:1px}h1,h2{font:36px Georgia;margin:14px 0}h2{font-size:26px}article{font:var(--size,21px)/1.78 Georgia,serif}p{margin:12px 0;scroll-margin:15px}sup{padding:8px 7px 8px 0;cursor:pointer}span[data-k]{cursor:pointer;text-decoration:underline;text-decoration-color:var(--wash);text-underline-offset:5px}span:active,.focus{background:var(--wash)}footer{position:fixed;bottom:0;left:0;right:0;max-width:740px;margin:auto;background:var(--paper);padding:10px 14px;border-top:1px solid var(--wash)}footer button{flex:1}dialog{background:var(--paper);color:var(--ink);border:none;border-radius:24px 24px 0 0;width:min(100%,700px);max-width:100%;max-height:84dvh;margin:auto auto 0;padding:0 20px 30px;overflow:auto}dialog::backdrop{background:#09221d88}dialog header{position:sticky;top:0;background:var(--paper)}.hit{display:block;width:100%;margin:8px 0;text-align:left;font:17px/1.5 Georgia}hr{border:1px solid var(--wash)}.hint{font-size:13px;color:var(--green)}bdi{font:32px Georgia}a{display:inline-block}
-</style>
+blockquote{border-left:3px solid var(--gold);padding:0 12px;margin:16px 0;font:19px/1.5 Georgia}.tabs{display:flex;gap:4px}.tabs button{flex:1;font-size:13px;padding:6px 3px}.prose{white-space:pre-line;font:var(--size,21px)/1.65 Georgia;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold;color:var(--green);padding:14px 0;border-top:1px solid var(--wash)}footer button{padding:6px}dialog{padding:0 14px 30px}#ready{font-size:10px;max-width:56px}header button{padding:8px}</style>
 <header><strong>Berean</strong><small id="ready"></small><div><button id=size>Aa</button> <button id=theme>◐</button> <button onclick="about()">Info</button></div></header>
 <div class=row><select id=b aria-label=Book></select><select id=c aria-label=Chapter></select><select id=v aria-label=Verse></select></div>
 <div class=row><h1 id=title></h1><a id=esv>ESV ↗</a></div>
-<small>KJV · OFFLINE STUDY</small><div class=hint>Tap a phrase to study it or a verse number to save a note.</div>
+<small>KJV · OFFLINE STUDY</small><div class=hint>Tap a phrase to study it or a verse number for commentary, related verses and notes.</div>
 <article id=reader></article>
-<footer><button onclick="move(-1)">‹</button><button onclick="searchBox()">Search</button><button onclick="saved()">Notes</button><button onclick="move(1)">›</button></footer>
+<footer><button onclick="move(-1)">‹</button><button onclick="searchBox()">Search</button><button onclick="study()">Study</button><button onclick="saved()">Notes</button><button onclick="move(1)">›</button></footer>
 <dialog id=panel><header><small id=label></small><button onclick="panel.close()">Done</button></header><section id=body></section></dialog>
 <script src=data.js></script><script>
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>document.getElementById("ready").textContent="Offline ready").catch(()=>document.getElementById("ready").textContent="Online only");
@@ -24,7 +24,7 @@ function go(i,j=0,k=0){
  panel.close();B=i;C=j;V=k;store.place=JSON.stringify([i,j,k]);let a=books[i][j]
  $('b').value=i;$('c').innerHTML=opts(books[i],'Ch ');$('c').value=j;$('v').innerHTML=opts(a,'V ');$('v').value=k
  $('title').textContent=names[i]+' '+(j+1);$('esv').href='https://www.esv.org/'+encodeURIComponent(ref(i,j,k))
- reader.innerHTML=a.map((s,l)=>'<p id="p'+l+'" class="'+(l==k&&k?'focus':'')+'"><sup onclick="note('+l+')">'+(l+1)+(notes[[i,j,l]]?' •':'')+'</sup>'+esc(s).replace(/\[([HG0-9,]+)\|([^\]]+)\]/g,'<span data-k="$1">$2</span>')+'</p>').join('')
+ reader.innerHTML=a.map((s,l)=>'<p id="p'+l+'" class="'+(l==k&&k?'focus':'')+'"><sup onclick="study('+l+')">'+(l+1)+(notes[[i,j,l]]?' •':'')+'</sup>'+esc(s).replace(/\[([HG0-9,]+)\|([^\]]+)\]/g,'<span data-k="$1">$2</span>')+'</p>').join('')
  if(k)$('p'+k).scrollIntoView();else scrollTo(0,0)
 }
 go(...JSON.parse(store.place||'[0,0,0]'))
@@ -37,11 +37,62 @@ let d=lex[id];if(!d)return id+' · Entry unavailable'
 return '<hr><small>'+id+' · '+(id[0]=='G'?'GREEK':'HEBREW / ARAMAIC')+'</small><p><bdi>'+esc(d.lemma)+'</bdi> &nbsp; '+esc(d.xlit||d.translit||'')+'</p>'+esc(d.strongs_def||d.kjv_def||'')+'<p class=hint>Strong’s dictionary · Possible meanings vary by context.</p><button onclick="searchBox(\''+id+'\')">Find verses with '+id+'</button>'}).join('')+'<hr><button onclick="note('+k+')">Verse note</button> <a href="https://www.esv.org/'+encodeURIComponent(ref(B,C,k))+'">Read ESV ↗</a><p><button onclick="copyStudy(this)">Copy study prompt</button></p>')}
 function note(k){let key=[B,C,k];show(ref(...key),'<p>'+esc(plain(books[B][C][k]))+'</p><textarea rows=5 placeholder="Your thoughts" id=n></textarea><button id=save>Save note</button> <button id=remove>Delete</button>');$('n').value=notes[key]||'';$('save').onclick=()=>{if($('n').value.trim())notes[key]=$('n').value;else delete notes[key];store.notes=JSON.stringify(notes);go(...key)};$('remove').onclick=()=>{if(confirm('Delete note?')){$('n').value='';$('save').click()}}}
 function hit(i,j,k,s){return '<button class=hit onclick="go('+[i,j,k]+')"><small>'+ref(i,j,k)+'</small><br>'+esc(s)+'</button>'}
-function saved(){show('On this phone',Object.keys(notes).map(x=>hit(...x.split(',').map(Number),notes[x])).join('')||'Tap a verse number to write your first note.')}
+function saved(){show('On this phone','<button onclick="downloadNotes()">Export notes</button> <button onclick="document.getElementById(&quot;backup&quot;).click()">Restore</button><input hidden id=backup type=file accept=".json" onchange="restore(this.files[0])"><p class=hint id=report>Restore adds missing notes and keeps yours.</p>'+ (Object.keys(notes).map(x=>hit(...x.split(',').map(Number),notes[x])).join('')||'Tap a verse number to write your first note.'))}
 function searchBox(q=''){show('Search KJV','<form class=row><input id=query placeholder="Phrase or H7965"><button>Find</button></form><div id=results></div>');$('query').value=q;document.querySelector('form').onsubmit=e=>{e.preventDefault();findText()};if(q)findText();else $('query').focus()}
 function findText(){let q=$('query').value.trim().toLowerCase();if(!q)return;let r=[],re=/^[hg]\d+$/.test(q)?new RegExp('(?:\\[|,)'+q+'[,|]','i'):null
 books.forEach((a,i)=>a.forEach((b,j)=>b.forEach((s,k)=>{if(re?re.test(s):plain(s).toLowerCase().includes(q))r.push([i,j,k])})))
 let n=0;function page(){let out='<p>'+r.length+' verses · '+(r.length?n+1:0)+'–'+Math.min(n+40,r.length)+'</p>'+r.slice(n,n+40).map(([i,j,k])=>hit(i,j,k,plain(books[i][j][k]))).join('');$('results').innerHTML=out+'<button id=prev>Previous</button> <button id=next>Next</button>';$('prev').onclick=()=>{if(n){n-=40;page()}};$('next').onclick=()=>{if(n+40<r.length){n+=40;page()}};panel.scrollTop=0}page()}
 function copyStudy(btn){let el=document.createElement('textarea');el.value=window.studyText;btn.after(el);el.select();if(document.execCommand('copy')){el.remove();btn.textContent='Copied · Paste into your AI app'}else el.rows=8}
-function about(){show('Berean · 0.2','<h2>Study offline</h2>ESV opens online in your browser. The offline wording and word links are KJV only. Some words have several links or none. Dictionary entries give possible senses, not a translation of each occurrence.<p>Notes stay on this device. Clearing app data or uninstalling deletes them.</p><hr>King James Version, CrossWire Bible Society © 2003–2023, Bible Foundation and KJV2003. Markup adapted for display. crosswire.org<p>Strong’s dictionaries © 2009–2010 Open Scriptures, CC BY-SA. github.com/openscriptures/strongs</p>')}
+function about(){show('Berean · 0.3','<h2>Study offline</h2><p>Tap a verse number for study tools or notes. Study opens the verse selected above. Backups contain plain text. Keep them private.</p><p>Public domain · Matthew Henry’s Concise Commentary and Easton’s Bible Dictionary via CrossWire. Markup removed. These historic sources reflect their authors’ interpretations.</p><p>Related passages adapted from <a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>. Verse ranges open at their first verse.</p>ESV opens online in your browser. The offline wording and word links are KJV only. Some words have several links or none. Dictionary entries give possible senses, not a translation of each occurrence.<p>Notes stay on this device. Clearing app data or uninstalling deletes them.</p><hr>King James Version, CrossWire Bible Society © 2003–2023, Bible Foundation and KJV2003. Markup adapted for display. crosswire.org<p>Strong’s dictionaries © 2009–2010 Open Scriptures, CC BY-SA. github.com/openscriptures/strongs</p>')}
+const coords=[],offsets=books.map((book,i)=>book.map((ch,j)=>{let start=coords.length;ch.forEach((_,k)=>coords.push([i,j,k]));return start}))
+let resources,session=0
+async function study(k=V,mode=0){
+ let id=offsets[B][C]+k,token=++session
+ const head='<div class="tabs">'+['Commentary','Related','Dictionary'].map((x,i)=>'<button class="'+(mode===i?'active':'')+'" onclick="study('+k+','+i+')">'+x+'</button>').join('')+'</div>'
+ show(ref(B,C,k),head+'<div id="studyContent">Opening study library…</div>')
+ if(!resources)try{
+ let response=await fetch('study.bin')
+ if(!response.ok)throw Error()
+ resources=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ }catch{if($('studyContent'))$('studyContent').textContent='Study library unavailable. Reopen online in an updated browser.';return}
+ if(token!==session||!$('studyContent'))return
+ let [dict,m,r]=resources,box=$('studyContent'),verse=plain(books[B][C][k])
+ let intro='<blockquote>'+esc(verse)+'</blockquote><button onclick="note('+k+')">Verse note</button><hr>'
+ if(!mode){
+ let a=id,b=id;while(a>0&&!m[a])a--;while(b+1<coords.length&&!m[b+1])b++
+ box.innerHTML=intro+'<small>MATTHEW HENRY · CONCISE</small><h2>'+ref(...coords[a])+(a===b?'':' – '+(coords[b][0]===coords[a][0]&&coords[b][1]===coords[a][1]?coords[b][2]+1:ref(...coords[b])))+'</h2><div class=prose>'+esc(m[a].replace(/ +(?=Verses? [0-9])/g,"\n\n"))+'</div>'
+ }else if(mode===1){
+ box.innerHTML=intro+'<small>OPENBIBLE.INFO · '+r[id].length+' RELATED PASSAGES</small><p class=hint>Listed by community votes. Tap a passage to read it in context.</p>'+r[id].map(t=>{
+ let [a,b]=Array.isArray(t)?t:[t,t],q=coords[a]
+ return '<button class=hit onclick="go('+q+')"><small>'+ref(...q)+(a===b?'':' – '+ref(...coords[b]))+'</small><br>'+esc(plain(books[q[0]][q[1]][q[2]]))+'</button>'
+ }).join('')
+ }else{
+ box.innerHTML='<p><small>EASTON’S BIBLE DICTIONARY</small></p><input id=term type=search placeholder="Find a person, place or topic" style="width:100%"><div id=entries></div>'
+ const terms=Object.keys(dict),words=verse.toLowerCase().split(/[^a-z]+/)
+ function list(){
+ let q=$('term').value.trim().toLowerCase(),items=terms.filter(t=>q?t.toLowerCase().includes(q):t.length>2&&words.includes(t.toLowerCase()))
+ if(q)items.sort((x,y)=>x.toLowerCase().indexOf(q)-y.toLowerCase().indexOf(q))
+ $('entries').innerHTML='<p class=hint>'+(q?items.length+' matches · up to 40 shown':'Terms in this verse · Search all '+terms.length+' entries above')+'</p>'+items.slice(0,40).map(t=>'<details><summary>'+esc(t)+'</summary><div class=prose>'+esc(dict[t])+'</div></details>').join('')
+ }
+ $('term').oninput=list;list()
+ }
+}
+function downloadNotes(){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({berean:1,notes})],{type:'application/json'}));a.download='Berean-notes-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+async function restore(file){
+ if(!file)return
+ try{
+ if(file.size>10000000)throw Error()
+ let x=JSON.parse(await file.text()),next={...notes},added=0,kept=0
+ if(x.berean!==1||!x.notes||Array.isArray(x.notes)||typeof x.notes!=='object')throw Error()
+ for(let [key,value] of Object.entries(x.notes)){
+ let [i,j,k]=key.split(',').map(Number)
+ if(key!==[i,j,k].join(',')||!books[i]?.[j]?.[k]||typeof value!=='string')throw Error()
+ if(key in notes){kept++;continue}
+ next[key]=value;added++
+ }
+ store.notes=JSON.stringify(next);Object.assign(notes,next);go(B,C,V);saved();$('report').textContent=added+' restored · '+kept+' existing notes kept'
+ }catch{$('report').textContent='Unable to restore. Check your backup file and storage.'}
+}
 </script></html>
